@@ -233,15 +233,11 @@ class _HomePageState extends State<HomePage> {
                           connecting: connectingDeviceId == device.id,
                           disabled: isConnecting,
                           onTap: () {
-                            if (device.isFound) {
-                              connectDevice(device);
-                            } else {
-                              _showUnavailableDeviceActions(
-                                dialogContext,
-                                device,
-                                () => setDialogState(() {}),
-                              );
-                            }
+                            _showUnavailableDeviceActions(
+                              dialogContext,
+                              device,
+                              () => setDialogState(() {}),
+                            );
                           },
                         ),
                       ),
@@ -336,7 +332,7 @@ class _HomePageState extends State<HomePage> {
       context: dialogContext,
       builder: (context) => CupertinoActionSheet(
         title: Text(device.name.isEmpty ? '未知设备' : device.name),
-        message: const Text('该设备当前未被发现，你可以删除这条历史记录。'),
+        message: const Text('你可以删除这条历史记录。'),
         actions: [
           CupertinoActionSheetAction(
             isDestructiveAction: true,
