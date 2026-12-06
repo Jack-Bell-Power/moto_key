@@ -1,4 +1,3 @@
-
 import 'package:flutter/cupertino.dart';
 
 import '../models/ble_device.dart';
@@ -21,7 +20,7 @@ class DeviceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool unavailable = device.isHistory && !device.isFound;
+    final bool unavailable = device.isHistory && !device.isFound && !connected;
 
     return CupertinoButton(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -60,10 +59,10 @@ class DeviceTile extends StatelessWidget {
                   unavailable
                       ? '未发现'
                       : connected
-                          ? '已连接 · ${device.rssi} dBm'
-                          : device.isHistory
-                              ? '${device.isLast ? '上次连接' : '历史设备'} · ${device.rssi} dBm'
-                              : '蓝牙设备 · ${device.rssi} dBm',
+                      ? '已连接 · ${device.rssi} dBm'
+                      : device.isHistory
+                      ? ''
+                      : '蓝牙设备 · ${device.rssi} dBm',
                   style: TextStyle(
                     fontSize: 11,
                     color: unavailable

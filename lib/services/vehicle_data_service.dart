@@ -11,9 +11,8 @@ class VehicleDataService {
   final BleManager _bleManager;
   final PacketDecryptor _decryptPacketHex;
 
-  VehicleDataService({required BleManager bleManager})
-    : _bleManager = bleManager,
-      _decryptPacketHex = _decrypt;
+  VehicleDataService({required this._bleManager})
+    : _decryptPacketHex = _decrypt;
 
   static String _decrypt(String cipherHex) {
     return rust_crypto.decryptPacketHex(cipherHex: cipherHex);
