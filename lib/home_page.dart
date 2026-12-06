@@ -14,6 +14,9 @@ import './widgets/slide_action.dart';
 //For the functionality part.
 import 'services/ble_manager.dart';
 
+import 'models/vehicle_status.dart';
+import 'services/vehicle_data_service.dart';
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -38,6 +41,12 @@ class _HomePageState extends State<HomePage> {
 
   final BleManager _bleManager = BleManager();
 
+  late final VehicleDataService _vehicleDataService;
+
+  VehicleStatus _vehicleStatus = VehicleStatus.initial;
+
+  StreamSubscription<VehicleStatus>? _vehicleStatusSubscription;
+
   StreamSubscription<BleConnectionStatus>? _connectionStatusSubscription;
 
   BleConnectionStatus _connectionStatus = BleConnectionStatus.disconnected;
@@ -58,6 +67,22 @@ class _HomePageState extends State<HomePage> {
         _connectionStatus = status;
       });
     });
+  }
+
+  void _listenVehicleData() {
+    _vehicleDataService = VehicleDataService(bleManager: _bleManager);
+
+    _vehicleStatusSubscription = _vehicleDataService.statusStream.listen((
+      status,
+    ) {
+      if (!mounted) return;
+
+      setState(() {
+        _vehicleStatus = status;
+      });
+    });
+
+    _vehicleDataService.start();
   }
 
   Future<void> _showDeviceDialog() async {
@@ -397,6 +422,7 @@ class _HomePageState extends State<HomePage> {
     super.initState();
 
     _listenConnectionStatus();
+    _listenVehicleData();
     _reconnectLastDevice();
   }
 
@@ -468,19 +494,21 @@ class _HomePageState extends State<HomePage> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const Column(
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '-- V',
-                            style: TextStyle(
+                            _vehicleStatus.voltage == 0
+                                ? '-- V'
+                                : '${_vehicleStatus.voltageText} V',
+                            style: const TextStyle(
                               fontSize: 32,
                               fontWeight: FontWeight.bold,
                               color: CupertinoColors.black,
                             ),
                           ),
-                          SizedBox(height: 6),
-                          Text(
+                          const SizedBox(height: 6),
+                          const Text(
                             '电压',
                             style: TextStyle(
                               fontSize: 14,
@@ -677,6 +705,9 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _connectionStatusSubscription?.cancel();
+    _vehicleStatusSubscription?.cancel();
+
+    _vehicleDataService.dispose();
     _bleManager.dispose();
 
     super.dispose();
