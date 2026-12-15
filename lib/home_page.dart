@@ -25,11 +25,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  bool isUnlock = false;
-  bool isSetLock = false;
-  bool isFindCar = false;
-  bool isPowerOn = false;
-
   String? connectedDeviceId;
   String? connectedDeviceName;
   String? connectingDeviceId;
@@ -546,10 +541,10 @@ class _HomePageState extends State<HomePage> {
                         icon: 'assets/common/unlockImg.png',
                         activeIcon: 'assets/common/activeUnlockImg.png',
                         title: '解防',
-                        active: isUnlock,
+                        active: _vehicleStatus.isUnlock,
                         onTap: () {
                           setState(() {
-                            isUnlock = !isUnlock;
+                            
                           });
                         },
                       ),
@@ -557,10 +552,10 @@ class _HomePageState extends State<HomePage> {
                         icon: 'assets/common/lockImg.png',
                         activeIcon: 'assets/common/activeLockImg.png',
                         title: '设防',
-                        active: isSetLock,
+                        active: _vehicleStatus.isSetLock,
                         onTap: () {
                           setState(() {
-                            isSetLock = !isSetLock;
+                            
                           });
                         },
                       ),
@@ -568,10 +563,10 @@ class _HomePageState extends State<HomePage> {
                         icon: 'assets/common/findCarImg.png',
                         activeIcon: 'assets/common/activeFindCarImg.png',
                         title: '寻车',
-                        active: isFindCar,
+                        active: _vehicleStatus.isFindCar,
                         onTap: () {
                           setState(() {
-                            isFindCar = !isFindCar;
+                            
                           });
                         },
                       ),
@@ -579,15 +574,13 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const SizedBox(height: 16),
                   SlideAction(
-                    title: isPowerOn ? '滑动关闭车辆' : '滑动电启动',
+                    title: _vehicleStatus.isPowerOn ? '滑动关闭车辆' : '滑动电启动',
                     icon: CupertinoIcons.power,
-                    color: isPowerOn
+                    color: _vehicleStatus.isPowerOn
                         ? const Color(0xFFFF3B30)
                         : const Color(0xFF4F9EFF),
                     onCompleted: () {
-                      setState(() {
-                        isPowerOn = !isPowerOn;
-                      });
+                      
                     },
                   ),
                 ],
