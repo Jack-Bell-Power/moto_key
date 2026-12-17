@@ -7,12 +7,14 @@ class SlideAction extends StatefulWidget {
     required this.title,
     required this.icon,
     required this.color,
+    required this.isOn,
     required this.onCompleted,
   });
 
   final String title;
   final IconData icon;
   final Color color;
+  final bool isOn;
   final VoidCallback onCompleted;
 
   @override
@@ -20,7 +22,6 @@ class SlideAction extends StatefulWidget {
 }
 
 class _SlideActionState extends State<SlideAction> {
-  bool _isOn = false;
   double _dragOffset = 0;
 
   static const double _height = 48;
@@ -40,20 +41,19 @@ class _SlideActionState extends State<SlideAction> {
   }
 
   void _onDragEnd(double maxOffset) {
-    final bool oldState = _isOn;
     final double progress = maxOffset <= 0 ? 0 : _dragOffset / maxOffset;
 
-    setState(() {
-      if (progress >= 0.75) {
-        _isOn = true;
-      } else if (progress <= 0.25) {
-        _isOn = false;
-      }
+    final bool targetState = progress >= 0.75
+        ? true
+        : progress <= 0.25
+            ? false
+            : widget.isOn;
 
-      _dragOffset = _isOn ? maxOffset : 0;
+    setState(() {
+      _dragOffset = targetState ? maxOffset : 0;
     });
 
-    if (oldState != _isOn) {
+    if (targetState != widget.isOn) {
       widget.onCompleted();
     }
   }
@@ -62,10 +62,7 @@ class _SlideActionState extends State<SlideAction> {
   void didUpdateWidget(covariant SlideAction oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    final bool newIsOn = widget.title.contains('关闭车辆');
-
-    if (newIsOn != _isOn) {
-      _isOn = newIsOn;
+    if (oldWidget.isOn != widget.isOn) {
       _dragOffset = 0;
     }
   }
@@ -79,11 +76,12 @@ class _SlideActionState extends State<SlideAction> {
                 .clamp(0.0, double.infinity)
                 .toDouble();
 
-        final double dragOffset =
-            _dragOffset.clamp(0.0, maxOffset).toDouble();
+        final double dragOffset = widget.isOn
+            ? maxOffset
+            : _dragOffset.clamp(0.0, maxOffset).toDouble();
 
-        final Color activeColor = _isOn ? _red : widget.color;
-        final Color trackColor = _isOn ? _lightRed : _lightBlue;
+        final Color activeColor = widget.isOn ? _red : widget.color;
+        final Color trackColor = widget.isOn ? _lightRed : _lightBlue;
 
         return Container(
           height: _height,

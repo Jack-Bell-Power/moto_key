@@ -543,9 +543,7 @@ class _HomePageState extends State<HomePage> {
                         title: '解防',
                         active: _vehicleStatus.isUnlock,
                         onTap: () {
-                          setState(() {
-                            
-                          });
+                          setState(() {});
                         },
                       ),
                       _buildCommand(
@@ -554,9 +552,7 @@ class _HomePageState extends State<HomePage> {
                         title: '设防',
                         active: _vehicleStatus.isSetLock,
                         onTap: () {
-                          setState(() {
-                            
-                          });
+                          setState(() {});
                         },
                       ),
                       _buildCommand(
@@ -565,9 +561,7 @@ class _HomePageState extends State<HomePage> {
                         title: '寻车',
                         active: _vehicleStatus.isFindCar,
                         onTap: () {
-                          setState(() {
-                            
-                          });
+                          setState(() {});
                         },
                       ),
                     ],
@@ -579,6 +573,7 @@ class _HomePageState extends State<HomePage> {
                     color: _vehicleStatus.isPowerOn
                         ? const Color(0xFFFF3B30)
                         : const Color(0xFF4F9EFF),
+                    isOn: _vehicleStatus.isPowerOn,
                     onCompleted: () {
                       
                     },
