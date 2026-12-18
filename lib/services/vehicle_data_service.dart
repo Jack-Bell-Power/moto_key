@@ -1,6 +1,8 @@
+
 import 'dart:async';
 
 import '../models/vehicle_status.dart';
+import '../models/vehicle_settings.dart';
 import 'ble_manager.dart';
 
 import '../src/rust/api/crypto.dart' as rust_crypto;
@@ -11,8 +13,9 @@ class VehicleDataService {
   final BleManager _bleManager;
   final PacketDecryptor _decryptPacketHex;
 
-  VehicleDataService({required this._bleManager})
-    : _decryptPacketHex = _decrypt;
+  VehicleDataService({required BleManager bleManager})
+      : _bleManager = bleManager,
+        _decryptPacketHex = _decrypt;
 
   static String _decrypt(String cipherHex) {
     return rust_crypto.decryptPacketHex(cipherHex: cipherHex);
@@ -23,13 +26,21 @@ class VehicleDataService {
   final StreamController<VehicleStatus> _statusController =
       StreamController<VehicleStatus>.broadcast();
 
+  final StreamController<VehicleSettings> _settingsController =
+      StreamController<VehicleSettings>.broadcast();
+
   VehicleStatus _status = VehicleStatus.initial;
+  VehicleSettings? _settings;
 
   Timer? _findCarTimer;
 
   VehicleStatus get status => _status;
 
+  VehicleSettings? get settings => _settings;
+
   Stream<VehicleStatus> get statusStream => _statusController.stream;
+
+  Stream<VehicleSettings> get settingsStream => _settingsController.stream;
 
   /// Start listening to BLE notification data.
   void start() {
@@ -42,11 +53,43 @@ class VehicleDataService {
     );
   }
 
+  /// Request vehicle settings from the device.
+  Future<void> requestVehicleSettings() async {
+    if (!_bleManager.isCommunicationReady) {
+      throw StateError('BLE communication is not ready.');
+    }
+
+    const commandHex = 'AB03B30600123456789017060E0E3A1C';
+
+    final encryptedHex = rust_crypto.encryptCommandHex(
+      commandHex: commandHex,
+    );
+
+    final commandBytes = <int>[];
+
+    for (var index = 0; index + 1 < encryptedHex.length; index += 2) {
+      final byte = int.tryParse(
+        encryptedHex.substring(index, index + 2),
+        radix: 16,
+      );
+
+      if (byte == null) {
+        throw FormatException('Invalid encrypted command.');
+      }
+
+      commandBytes.add(byte);
+    }
+
+    if (encryptedHex.length.isOdd || commandBytes.length != 16) {
+      throw FormatException('Invalid encrypted command length.');
+    }
+
+    await _bleManager.writeData(commandBytes);
+  }
+
   /// Handle one BLE notification.
   void _handleNotification(List<int> data) {
     try {
-      // The official implementation converts every notification
-      // into exactly 16 bytes before decrypting it.
       final cipherBytes = List<int>.generate(16, (index) {
         if (index >= data.length) {
           return 0;
@@ -90,7 +133,9 @@ class VehicleDataService {
         continue;
       }
 
-      bytes.add(int.tryParse(hex.substring(start, start + 2), radix: 16) ?? 0);
+      bytes.add(
+        int.tryParse(hex.substring(start, start + 2), radix: 16) ?? 0,
+      );
     }
 
     return bytes;
@@ -99,13 +144,15 @@ class VehicleDataService {
   /// Parse decrypted vehicle data.
   void _parsePacket(String plainHex, List<int> bytes) {
     switch (bytes[3]) {
-      // Vehicle status.
       case 16:
         if (plainHex.length < 12) {
           return;
         }
 
-        final voltageRaw = int.tryParse(plainHex.substring(8, 12), radix: 16);
+        final voltageRaw = int.tryParse(
+          plainHex.substring(8, 12),
+          radix: 16,
+        );
 
         if (voltageRaw == null) {
           return;
@@ -124,24 +171,28 @@ class VehicleDataService {
         );
         break;
 
-      // Arm response.
       case 129:
-        _updateStatus(_status.copyWith(isSetLock: true, isUnlock: false));
-        break;
-
-      // Unlock response.
-      case 130:
-        _updateStatus(_status.copyWith(isUnlock: true, isSetLock: false));
-        break;
-
-      // Electric start response.
-      case 132:
         _updateStatus(
-          _status.copyWith(isPowerOn: true, isUnlock: true, isSetLock: false),
+          _status.copyWith(isSetLock: true, isUnlock: false),
         );
         break;
 
-      // Find vehicle response.
+      case 130:
+        _updateStatus(
+          _status.copyWith(isUnlock: true, isSetLock: false),
+        );
+        break;
+
+      case 132:
+        _updateStatus(
+          _status.copyWith(
+            isPowerOn: true,
+            isUnlock: true,
+            isSetLock: false,
+          ),
+        );
+        break;
+
       case 133:
         _findCarTimer?.cancel();
 
@@ -152,6 +203,25 @@ class VehicleDataService {
             _updateStatus(_status.copyWith(isFindCar: false));
           }
         });
+        break;
+
+      case 134:
+        if (bytes.length < 12) {
+          return;
+        }
+
+        final settings = VehicleSettings(
+          levelIndex: bytes[4],
+          bleFeelOnOff: bytes[5] == 1,
+          nearUnlockIndex: bytes[6] - 1,
+          feelVolume: bytes[7] == 1,
+          acidBattery: (bytes[8] & 0x80) == 0,
+          voltageId: bytes[8] & 0x7F,
+          autoLock: bytes[10] == 1,
+          feelRangeIndex: bytes[11] - 1,
+        );
+
+        _updateSettings(settings);
         break;
     }
   }
@@ -164,6 +234,14 @@ class VehicleDataService {
     }
   }
 
+  void _updateSettings(VehicleSettings settings) {
+    _settings = settings;
+
+    if (!_settingsController.isClosed) {
+      _settingsController.add(settings);
+    }
+  }
+
   /// Release vehicle data resources.
   Future<void> dispose() async {
     _findCarTimer?.cancel();
@@ -172,5 +250,6 @@ class VehicleDataService {
     _dataSubscription = null;
 
     await _statusController.close();
+    await _settingsController.close();
   }
 }

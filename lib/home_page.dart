@@ -574,9 +574,7 @@ class _HomePageState extends State<HomePage> {
                         ? const Color(0xFFFF3B30)
                         : const Color(0xFF4F9EFF),
                     isOn: _vehicleStatus.isPowerOn,
-                    onCompleted: () {
-                      
-                    },
+                    onCompleted: () {},
                   ),
                 ],
               ),
@@ -595,7 +593,9 @@ class _HomePageState extends State<HomePage> {
                     onTap: () {
                       Navigator.of(context, rootNavigator: true).push(
                         CupertinoPageRoute(
-                          builder: (_) => const MoreSettingsPage(),
+                          builder: (_) => MoreSettingsPage(
+                            vehicleDataService: _vehicleDataService,
+                          ),
                         ),
                       );
                     },
